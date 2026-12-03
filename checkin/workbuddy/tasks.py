@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
 import re
 import time
 import uuid
@@ -977,12 +978,17 @@ def run_account(index: int, token: str, query_only: bool = False) -> dict:
         return summary
 
     log("  ☁️ ── 云端任务 ──")
-    t_accept_all(api, log)
+    sign_only = os.environ.get("WB_SIGN_ONLY", "").strip().lower() in ("1", "true", "yes", "on")
+    if not sign_only:
+        t_accept_all(api, log)
     sign = t_sign(api, log)
     if sign:
         summary.update(
             {"sign_credit": sign.get("credit", "?"), "sign_streak": sign.get("streak_days", "?")}
         )
+    if sign_only:
+        log("  WB_SIGN_ONLY=1，仅签到，跳过其余任务")
+        return summary
     t_team_3(api, log)
     t_buddy_apps(api, log)
     t_theme(api, log)
