@@ -43,7 +43,7 @@ jobs:
     env:
       # 定时触发时：06:23 只跑 workbuddy，08:30 只跑 eleme，12:37 跑全部；
       # 手动触发时按选择的 platform 跑。
-      PLATFORM: ${{ github.event.inputs.platform || (github.event.schedule == '23 22 * * *' && 'workbuddy' || (github.event.schedule == '15 5 * * *' && 'workbuddy' || (github.event.schedule == '20 5 * * *' && 'workbuddy' || (github.event.schedule == '30 0 * * *' && 'eleme' || 'all'))))) }}
+      PLATFORM: ${{ github.event.inputs.platform || ((github.event.schedule == '23 22 * * *' || github.event.schedule == '15 5 * * *' || github.event.schedule == '20 5 * * *') && 'workbuddy') || ((github.event.schedule == '30 0 * * *') && 'eleme') || 'all' }}
       WORKBUDDY_REFRESH_TOKEN: ${{ secrets.WORKBUDDY_REFRESH_TOKEN }}
       # 仅签到开关：仓库 Variables 设 WB_SIGN_ONLY=1 时，WorkBuddy 签到后跳过其余任务自动化。
       WB_SIGN_ONLY: ${{ vars.WB_SIGN_ONLY || '0' }}
