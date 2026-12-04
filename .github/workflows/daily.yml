@@ -23,9 +23,8 @@ on:
     - cron: "23 22 * * *"
     - cron: "30 0 * * *"
     - cron: "37 4 * * *"
-    # 临时验证：北京 13:15 / 13:20（UTC 05:15 / 05:20）跑 WorkBuddy，验证 fork 定时是否注册
-    - cron: "15 5 * * *"
-    - cron: "20 5 * * *"
+    # 临时验证：北京 13:40（UTC 05:40）跑 WorkBuddy，验证 fork 定时是否注册
+    - cron: "40 5 * * *"
 
 permissions:
   # 私有仓库需要写回 WorkBuddy 轮换后的 Token
@@ -43,7 +42,7 @@ jobs:
     env:
       # 定时触发时：06:23 只跑 workbuddy，08:30 只跑 eleme，12:37 跑全部；
       # 手动触发时按选择的 platform 跑。
-      PLATFORM: ${{ github.event.inputs.platform || ((github.event.schedule == '23 22 * * *' || github.event.schedule == '15 5 * * *' || github.event.schedule == '20 5 * * *') && 'workbuddy') || ((github.event.schedule == '30 0 * * *') && 'eleme') || 'all' }}
+      PLATFORM: ${{ github.event.inputs.platform || ((github.event.schedule == '23 22 * * *' || github.event.schedule == '40 5 * * *') && 'workbuddy') || ((github.event.schedule == '30 0 * * *') && 'eleme') || 'all' }}
       WORKBUDDY_REFRESH_TOKEN: ${{ secrets.WORKBUDDY_REFRESH_TOKEN }}
       # 仅签到开关：仓库 Variables 设 WB_SIGN_ONLY=1 时，WorkBuddy 签到后跳过其余任务自动化。
       WB_SIGN_ONLY: ${{ vars.WB_SIGN_ONLY || '0' }}
