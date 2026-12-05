@@ -83,7 +83,14 @@ def t_sign(api: Api, log) -> dict:
         data = payload.get("data") or {}
         log("   ✅签到成功 +%s积分 连签%s天" % (data.get("credit", "?"), data.get("streak_days", "?")))
         return data
-    log("   ✅签到: %s" % (str(payload.get("msg", ""))[:40] or "已签到"))
+    msg = str(payload.get("msg") or "").strip()
+    code = payload.get("code")
+    if not payload:
+        log("   ❌签到失败：接口无响应（登录态可能失效）")
+    elif "已签" in msg or "already" in msg.lower():
+        log("   ✅签到: %s" % msg[:40])
+    else:
+        log("   ❌签到失败：code=%s msg=%s" % (code, msg[:60] or "空"))
     return {}
 
 

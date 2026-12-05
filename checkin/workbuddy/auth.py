@@ -168,10 +168,57 @@ def auto_refresh(logger=print) -> None:
         _write_store(store)
 
 
+def _probe(access_token: str) -> bool:
+    """用只读接口探活，401/403 视为登录态已失效。"""
+    if not access_token:
+        return False
+    session = requests.Session()
+    session.trust_env = False
+    try:
+        response = session.get(
+            "https://www.workbuddy.cn/v2/activity/growth/tasks",
+            timeout=20,
+            verify=False,
+            headers={
+                "Authorization": "Bearer " + access_token,
+                "Accept": "application/json, text/plain, */*",
+                "Origin": "https://www.workbuddy.cn",
+                "Referer": "https://www.workbuddy.cn/profile/growth-center",
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                "(KHTML, like Gecko) WorkBuddy/5.5.4 Chrome/138.0.7204.251 Electron/37.10.3 Safari/537.36",
+            },
+        )
+        return response.status_code == 200
+    except Exception:
+        return False
+
+
 def load_access_tokens(logger=print) -> list[str]:
-    """续期后返回全部可用 AT；没有任何账号时返回空列表。"""
+    """续期后返回全部可用 AT；探活失败的账号强制用 RT 换新。"""
     auto_refresh(logger)
     store = _read_store()
+    changed = False
+    for user, entry in list(store.items()):
+        if _probe(entry.get("access_token", "")):
+            continue
+        refresh_token = entry.get("refresh_token", "")
+        if not refresh_token:
+            logger("     ⚠️ %s 登录态失效且无 refresh_token，需要重新提取" % user)
+            continue
+        access_token, new_refresh = refresh_one(refresh_token)
+        if not access_token:
+            logger("     ⚠️ %s 登录态失效，续期也失败：%s" % (user, new_refresh))
+            continue
+        store[user] = {
+            "refresh_token": new_refresh,
+            "access_token": access_token,
+            "updated": time.strftime("%Y-%m-%d %H:%M"),
+        }
+        changed = True
+        logger("     🔄 %s 登录态失效，已自动续期" % user)
+        time.sleep(1)
+    if changed:
+        _write_store(store)
     tokens = [entry.get("access_token", "") for entry in store.values() if entry.get("access_token")]
     if tokens:
         return tokens
